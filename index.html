@@ -161,7 +161,7 @@ textarea{min-height:80px;resize:vertical}
           </select>
         </div>
         
-        <!-- ক্যাটাগরি সিলেক্ট করার ড্রপডাউন মেনু -->
+        <div class="field" style="border:1px dashed #999;padding:10px;border-radius:8px"><label>ক্যাটাগরি তৈরি করুন</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="newCatName" placeholder="নতুন ক্যাটাগরির নাম লিখুন" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter'){event.preventDefault();createCustomCategory();}"><button type="button" class="btn btn--primary" onclick="createCustomCategory()">ক্যাটাগরি তৈরি করুন</button></div><div id="customCatList" style="margin-top:8px"></div></div><!-- ক্যাটাগরি সিলেক্ট করার ড্রপডাউন মেনু -->
         <div class="field">
           <label>প্রধান ক্যাটাগরি নির্বাচন করুন<span style="color:red">*</span></label>
           <select id="pCat" required onchange="handleCategoryChange()">
@@ -631,8 +631,8 @@ function copyAllOrders() {
   copyTextToClipboard(allText, `মোট ${orders.length}টি অর্ডারের লিস্ট কপি হয়েছে!`);
 }
 
-function handleCategoryChange() {
-  const cat = document.getElementById('pCat').value;
+let customCategories=[];let catFromNode=null;let catFromSettings=null;function categoryDisplayName(slug){var c=customCategories.find(function(x){return x.slug===slug;});return c?c.name:String(slug||'').toUpperCase();}function customCatSlug(name){var s=name.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');if(!s||['skincare','clothing','gadgets','kids','adult'].indexOf(s)>=0)s='custom-'+Date.now().toString(36);return s;}function renderCustomCategories(){var sel=document.getElementById('pCat');if(!sel)return;var cur=sel.value;Array.prototype.slice.call(sel.querySelectorAll('option[data-custom-cat]')).forEach(function(o){o.remove();});customCategories.forEach(function(c){var o=document.createElement('option');o.value=c.slug;o.textContent=c.name;o.setAttribute('data-custom-cat','1');sel.appendChild(o);});if(cur)sel.value=cur;var list=document.getElementById('customCatList');if(list){list.innerHTML=customCategories.length?customCategories.map(function(c){return '<span style="display:inline-flex;gap:6px;align-items:center;margin:2px;padding:4px 8px;border:1px solid #ccc;border-radius:20px">'+esc(c.name)+' <button type="button" class="btn btn--danger" style="padding:2px 8px;font-size:12px" onclick="deleteCustomCategory(\''+c.slug+'\')">ডিলিট</button></span>';}).join(''):'<small>এখনো নতুন ক্যাটাগরি তৈরি করা হয়নি।</small>';}}function applyCustomCategories(){var map={};[catFromSettings,catFromNode].forEach(function(src){if(src&&typeof src==='object')Object.keys(src).forEach(function(k){var c=src[k];if(c&&c.name)map[c.slug||k]={name:String(c.name),slug:String(c.slug||k),createdAt:c.createdAt||0};});});customCategories=Object.keys(map).map(function(k){return map[k];}).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0);});renderCustomCategories();if(typeof loadProducts==='function')loadProducts();}async function createCustomCategory(){var inp=document.getElementById('newCatName');var name=(inp.value||'').trim().replace(/\s+/g,' ');if(!name){alert('ক্যাটাগরির নাম লিখুন।');return;}var norm=name.toLowerCase();var builtins=['skincare','clothing','gadgets','kids clothing','adult clothing','স্কিন কেয়ার','পোশাক','গ্যাজেট'];if(builtins.indexOf(norm)>=0||customCategories.some(function(c){return c.name.toLowerCase()===norm;})){alert('এই ক্যাটাগরি আগে থেকেই আছে।');return;}var slug=customCatSlug(name);if(customCategories.some(function(c){return c.slug===slug;}))slug=slug+'-'+Date.now().toString(36);var cat={name:name,slug:slug,createdAt:Date.now()};var ok=0;try{await db.ref('categories/'+slug).set(cat);ok++;}catch(e){}try{await db.ref('settings/customCategories/'+slug).set(cat);ok++;}catch(e){}if(!ok){alert('ক্যাটাগরি তৈরি করা যায়নি। ইন্টারনেট/Firebase চেক করুন।');return;}if(!customCategories.some(function(c){return c.slug===slug;}))customCategories.push(cat);renderCustomCategories();var sel=document.getElementById('pCat');sel.value=slug;handleCategoryChange();inp.value='';alert('ক্যাটাগরি তৈরি হয়েছে: '+name);}async function deleteCustomCategory(slug){var c=customCategories.find(function(x){return x.slug===slug;});var used=getProducts().filter(function(p){return p.category===slug;}).length;if(used>0){alert('এই ক্যাটাগরিতে '+used+'টি পণ্য আছে। আগে পণ্যগুলোর ক্যাটাগরি বদলান। পণ্য ডিলিট করা হবে না।');return;}if(!confirm('ক্যাটাগরি ডিলিট করবেন? '+(c?c.name:slug)))return;var ok=0;try{await db.ref('categories/'+slug).remove();ok++;}catch(e){}try{await db.ref('settings/customCategories/'+slug).remove();ok++;}catch(e){}if(!ok){alert('ডিলিট করা যায়নি।');return;}customCategories=customCategories.filter(function(x){return x.slug!==slug;});var sel=document.getElementById('pCat');if(sel&&sel.value===slug)sel.value='skincare';renderCustomCategories();handleCategoryChange();} function handleCategoryChange() {
+  function handleCategoryChange() { const cat = document.getElementById('pCat').value;
   const subField = document.getElementById('subcatField');
   if (cat === 'clothing') {
     subField.style.display = 'flex';
@@ -686,7 +686,7 @@ function loadProducts() {
         <b>৳${Number(p.price||0).toLocaleString('bn-BD')}</b><br>
         <span class="stock-pill ${available ? 'in' : 'out'}">${available ? 'স্টকে আছে' : 'স্টক শেষ'}</span>
       </td>
-      <td><b>${esc((p.category||'').toUpperCase())}</b> ${p.subcategory ? '('+esc(p.subcategory.toUpperCase())+')' : ''}</td>
+      <td><b>${esc(categoryDisplayName(p.category))}</b> ${p.subcategory ? '('+esc(p.subcategory.toUpperCase())+')' : ''}</td>
       <td>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn btn--success" style="padding:4px 10px;font-size:12px" onclick="toggleStockStatus('${esc(p.id)}')">স্টক বদলান</button>
@@ -757,7 +757,7 @@ function editProduct(id) {
   document.getElementById('pOld').value = p.oldPrice || '';
   document.getElementById('pPrice').value = p.price || 0;
   document.getElementById('pStockStatus').value = isProductInStock(p) ? 'in' : 'out';
-  document.getElementById('pCat').value = p.category || 'skincare';
+  renderCustomCategories(); var _pc=document.getElementById('pCat'); _pc.value=p.category||'skincare'; if(_pc.value!==(p.category||'skincare')){var _o=document.createElement('option');_o.value=p.category;_o.textContent=categoryDisplayName(p.category);_o.setAttribute('data-custom-cat','1');_pc.appendChild(_o);_pc.value=p.category;}
   handleCategoryChange();
   document.getElementById('pSubcat').value = p.subcategory || '';
   const editImgs = getAdminProductImages(p); document.getElementById('pImg').value = editImgs[0] || ''; setExtraImageFields(editImgs.slice(1)); setSizesUI(p.sizes);
@@ -930,7 +930,7 @@ function handleSaveSettings(e) {
     phone: document.getElementById('setPhone').value.trim(),
     facebook: document.getElementById('setFacebook').value.trim(),
     banner: document.getElementById('setBanner').value.trim(),
-    logo: document.getElementById('setLogo').value.trim() || 'logo.png'
+    logo: document.getElementById('setLogo').value.trim() || 'logo.png', ...(customCategories.length ? {customCategories: Object.fromEntries(customCategories.map(function(c){return [c.slug,c];}))} : {})
   };
   store.set('alleen_settings', nextSettings);
   db.ref('settings').set(nextSettings).catch(() => {});
@@ -975,10 +975,10 @@ function initAdminFirebaseSync() {
     if (document.getElementById('tab-reviews').style.display !== 'none') loadReviews();
   });
 
-  db.ref('settings').on('value', snap => {
+  db.ref('categories').on('value', snap => { catFromNode = snap.val() || null; applyCustomCategories(); }, () => {}); db.ref('settings').on('value', snap => {
     const val = snap.val();
     if (val && typeof val === 'object') {
-      store.set('alleen_settings', Object.assign({}, DEFAULT_SETTINGS, val));
+      store.set('alleen_settings', Object.assign({}, DEFAULT_SETTINGS, val)); catFromSettings = val.customCategories || null; applyCustomCategories();
       if (document.getElementById('tab-settings').style.display !== 'none') loadSettings();
     }
   });
