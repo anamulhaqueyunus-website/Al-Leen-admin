@@ -181,7 +181,7 @@ textarea{min-height:80px;resize:vertical}
           </select>
         </div>
 
-        <div class="field"><label>প্রধান ছবি / ভিডিওর ফাইলের নাম বা লিংক (১ম ছবি)</label><input type="text" id="pImg" required></div><div class="field"><label>২য় ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg2" placeholder="Facebook photo link"></div><div class="field"><label>৩য় ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg3" placeholder="Facebook photo link"></div><div class="field"><label>৪র্থ ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg4" placeholder="Facebook photo link"></div><div class="field"><label>৫ম ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg5" placeholder="Facebook photo link"></div><div class="field"><label>সাইজ অপশন (কমা দিয়ে লিখুন, খালি রাখলে সাইজ সিলেক্টর দেখাবে না)</label><input type="text" id="pSizes" placeholder="যেমন: L, XL, XXL অথবা 40, 41, 42"></div>
+        <div class="field"><label>প্রধান ছবি / ভিডিওর ফাইলের নাম বা লিংক (১ম ছবি)</label><input type="text" id="pImg" required></div><div id="extraImgFields"></div><div class="field"><button type="button" class="btn btn--primary" onclick="addImageField()" aria-label="Add another image" style="align-self:flex-start">＋ আরও ছবি যোগ করুন</button></div><div class="field"><label>সাইজ অপশন (কমা দিয়ে লিখুন, খালি রাখলে সাইজ সিলেক্টর দেখাবে না)</label><input type="text" id="pSizes" placeholder="যেমন: L, XL, XXL অথবা 40, 41, 42"></div>
         
         <div class="field">
           <label>⏱️ ফ্ল্যাশ সেল টাইমার কত ঘণ্টা চলবে?</label>
@@ -711,13 +711,13 @@ function toggleStockStatus(id) {
   loadProducts();
 }
 
-function getAdminProductImages(p){const list=[];const push=v=>{const s=String(v||'').trim();if(s&&list.indexOf(s)===-1)list.push(s);};if(p){if(Array.isArray(p.imgs))p.imgs.forEach(push);else if(p.imgs&&typeof p.imgs==='object')Object.keys(p.imgs).sort().forEach(k=>push(p.imgs[k]));push(p.img);for(let i=2;i<=5;i++)push(p['img'+i]);}return list;} function getAdminSizesText(p){if(!p||p.sizes==null)return'';return Array.isArray(p.sizes)?p.sizes.join(', '):String(p.sizes);} function handleSaveProduct(e) {
+function updateImageFieldLabels(){document.querySelectorAll('#extraImgFields .extra-img-field label').forEach((label,i)=>{label.textContent='ছবির লিংক '+(i+2)+' (ঐচ্ছিক)';});} function addImageField(value){const wrap=document.getElementById('extraImgFields');if(!wrap)return;const div=document.createElement('div');div.className='field extra-img-field';div.style.flexDirection='row';div.style.alignItems='flex-end';div.innerHTML='<div style="flex:1;display:flex;flex-direction:column;gap:6px"><label>অতিরিক্ত ছবির লিংক (ঐচ্ছিক)</label><input type="text" class="pImgExtra" placeholder="Facebook photo link"></div><button type="button" class="btn btn--danger" aria-label="Remove this image field" onclick="this.closest(\'.extra-img-field\').remove();updateImageFieldLabels();">✕</button>';wrap.appendChild(div);if(value)div.querySelector('.pImgExtra').value=value;updateImageFieldLabels();const input=div.querySelector('.pImgExtra');if(!value&&input)input.focus();} function setExtraImageFields(urls){const wrap=document.getElementById('extraImgFields');if(!wrap)return;wrap.innerHTML='';(urls||[]).forEach(u=>addImageField(u));} function getAllImageFieldValues(){const vals=[document.getElementById('pImg').value.trim()];document.querySelectorAll('.pImgExtra').forEach(input=>vals.push(input.value.trim()));return vals.filter(Boolean);} function getAdminProductImages(p){const list=[];const push=v=>{const s=String(v||'').trim();if(s&&list.indexOf(s)===-1)list.push(s);};if(p){if(Array.isArray(p.imgs))p.imgs.forEach(push);else if(p.imgs&&typeof p.imgs==='object')Object.keys(p.imgs).sort().forEach(k=>push(p.imgs[k]));push(p.img);for(let i=2;i<=50;i++)push(p['img'+i]);}return list;} function getAdminSizesText(p){if(!p||p.sizes==null)return'';return Array.isArray(p.sizes)?p.sizes.join(', '):String(p.sizes);} function handleSaveProduct(e) {
   e.preventDefault();
   let products = getProducts();
   const editId = document.getElementById('editProductId').value;
   const available = document.getElementById('pStockStatus').value === 'in';
   
-  const imgs = ['pImg','pImg2','pImg3','pImg4','pImg5'].map(id=>document.getElementById(id).value.trim()).filter(Boolean); const sizes = document.getElementById('pSizes').value.split(',').map(s=>s.trim()).filter(Boolean); const productData = {
+  const imgs = getAllImageFieldValues(); const sizes = document.getElementById('pSizes').value.split(',').map(s=>s.trim()).filter(Boolean); const productData = {
     id: editId ? editId : 'p' + Date.now(),
     name: document.getElementById('pName').value.trim(),
     oldPrice: document.getElementById('pOld').value ? Number(document.getElementById('pOld').value) : '',
@@ -760,7 +760,7 @@ function editProduct(id) {
   document.getElementById('pCat').value = p.category || 'skincare';
   handleCategoryChange();
   document.getElementById('pSubcat').value = p.subcategory || '';
-  const editImgs = getAdminProductImages(p); document.getElementById('pImg').value = editImgs[0] || ''; document.getElementById('pImg2').value = editImgs[1] || ''; document.getElementById('pImg3').value = editImgs[2] || ''; document.getElementById('pImg4').value = editImgs[3] || ''; document.getElementById('pImg5').value = editImgs[4] || ''; document.getElementById('pSizes').value = getAdminSizesText(p);
+  const editImgs = getAdminProductImages(p); document.getElementById('pImg').value = editImgs[0] || ''; setExtraImageFields(editImgs.slice(1)); document.getElementById('pSizes').value = getAdminSizesText(p);
   document.getElementById('pDesc').value = p.desc || '';
   document.getElementById('pStockUrgency').checked = p.showStockUrgency !== false;
   document.getElementById('pTimer').checked = p.showTimer !== false;
@@ -781,7 +781,7 @@ function resetProductForm() {
   document.getElementById('pCat').value = 'skincare';
   handleCategoryChange();
   document.getElementById('pSubcat').value = '';
-  ['pImg','pImg2','pImg3','pImg4','pImg5','pSizes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('pImg').value=''; document.getElementById('pSizes').value=''; setExtraImageFields([]);
   document.getElementById('pDesc').value = '';
   document.getElementById('pStockUrgency').checked = true;
   document.getElementById('pTimer').checked = true;
