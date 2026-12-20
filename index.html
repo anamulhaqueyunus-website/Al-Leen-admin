@@ -181,7 +181,7 @@ textarea{min-height:80px;resize:vertical}
           </select>
         </div>
 
-        <div class="field"><label>ছবি বা ভিডিওর ফাইলের নাম / লিংক</label><input type="text" id="pImg" required></div>
+        <div class="field"><label>প্রধান ছবি / ভিডিওর ফাইলের নাম বা লিংক (১ম ছবি)</label><input type="text" id="pImg" required></div><div class="field"><label>২য় ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg2" placeholder="Facebook photo link"></div><div class="field"><label>৩য় ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg3" placeholder="Facebook photo link"></div><div class="field"><label>৪র্থ ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg4" placeholder="Facebook photo link"></div><div class="field"><label>৫ম ছবির লিংক (ঐচ্ছিক)</label><input type="text" id="pImg5" placeholder="Facebook photo link"></div><div class="field"><label>সাইজ অপশন (কমা দিয়ে লিখুন, খালি রাখলে সাইজ সিলেক্টর দেখাবে না)</label><input type="text" id="pSizes" placeholder="যেমন: L, XL, XXL অথবা 40, 41, 42"></div>
         
         <div class="field">
           <label>⏱️ ফ্ল্যাশ সেল টাইমার কত ঘণ্টা চলবে?</label>
@@ -610,7 +610,7 @@ function formatSingleOrderText(o) {
     `পণ্য: ${o.product || ''} (${Number(o.qty||1).toLocaleString('bn-BD')} পিস)`,
     `মোট বিল: ৳${Number(o.total||0).toLocaleString('bn-BD')}`
   ];
-  if (o.note) lines.push(`নোট: ${o.note}`);
+  if (o.size) lines.push(`সাইজ: ${o.size}`); if (o.selectedImage || o.img) lines.push(`নির্বাচিত ছবি: ${o.selectedImage || o.img}`); if (o.note) lines.push(`নোট: ${o.note}`);
   return lines.join('\n');
 }
 
@@ -681,7 +681,7 @@ function loadProducts() {
     return `
     <tr>
       <td><img src="${esc(p.img)}" width="44" height="44" style="object-fit:cover;border-radius:4px" onerror="this.src='${esc(fallbackLogo)}'"></td>
-      <td><b>${esc(p.name)}</b></td>
+      <td><b>${esc(p.name)}</b>${getAdminProductImages(p).length>1?`<br><small>${getAdminProductImages(p).length}টি ছবি</small>`:''}${getAdminSizesText(p)?`<br><small>সাইজ: ${esc(getAdminSizesText(p))}</small>`:''}</td>
       <td>
         <b>৳${Number(p.price||0).toLocaleString('bn-BD')}</b><br>
         <span class="stock-pill ${available ? 'in' : 'out'}">${available ? 'স্টকে আছে' : 'স্টক শেষ'}</span>
@@ -711,13 +711,13 @@ function toggleStockStatus(id) {
   loadProducts();
 }
 
-function handleSaveProduct(e) {
+function getAdminProductImages(p){const list=[];const push=v=>{const s=String(v||'').trim();if(s&&list.indexOf(s)===-1)list.push(s);};if(p){if(Array.isArray(p.imgs))p.imgs.forEach(push);else if(p.imgs&&typeof p.imgs==='object')Object.keys(p.imgs).sort().forEach(k=>push(p.imgs[k]));push(p.img);for(let i=2;i<=5;i++)push(p['img'+i]);}return list;} function getAdminSizesText(p){if(!p||p.sizes==null)return'';return Array.isArray(p.sizes)?p.sizes.join(', '):String(p.sizes);} function handleSaveProduct(e) {
   e.preventDefault();
   let products = getProducts();
   const editId = document.getElementById('editProductId').value;
   const available = document.getElementById('pStockStatus').value === 'in';
   
-  const productData = {
+  const imgs = ['pImg','pImg2','pImg3','pImg4','pImg5'].map(id=>document.getElementById(id).value.trim()).filter(Boolean); const sizes = document.getElementById('pSizes').value.split(',').map(s=>s.trim()).filter(Boolean); const productData = {
     id: editId ? editId : 'p' + Date.now(),
     name: document.getElementById('pName').value.trim(),
     oldPrice: document.getElementById('pOld').value ? Number(document.getElementById('pOld').value) : '',
@@ -726,7 +726,7 @@ function handleSaveProduct(e) {
     stock: available ? 1 : 0,
     category: document.getElementById('pCat').value,
     subcategory: document.getElementById('pSubcat').value,
-    img: document.getElementById('pImg').value.trim(),
+    img: imgs[0] || '', imgs: imgs, img2: imgs[1] || '', img3: imgs[2] || '', img4: imgs[3] || '', img5: imgs[4] || '', sizes: sizes,
     desc: document.getElementById('pDesc').value.trim(),
     showStockUrgency: document.getElementById('pStockUrgency').checked,
     showTimer: document.getElementById('pTimer').checked,
@@ -760,7 +760,7 @@ function editProduct(id) {
   document.getElementById('pCat').value = p.category || 'skincare';
   handleCategoryChange();
   document.getElementById('pSubcat').value = p.subcategory || '';
-  document.getElementById('pImg').value = p.img || '';
+  const editImgs = getAdminProductImages(p); document.getElementById('pImg').value = editImgs[0] || ''; document.getElementById('pImg2').value = editImgs[1] || ''; document.getElementById('pImg3').value = editImgs[2] || ''; document.getElementById('pImg4').value = editImgs[3] || ''; document.getElementById('pImg5').value = editImgs[4] || ''; document.getElementById('pSizes').value = getAdminSizesText(p);
   document.getElementById('pDesc').value = p.desc || '';
   document.getElementById('pStockUrgency').checked = p.showStockUrgency !== false;
   document.getElementById('pTimer').checked = p.showTimer !== false;
@@ -781,7 +781,7 @@ function resetProductForm() {
   document.getElementById('pCat').value = 'skincare';
   handleCategoryChange();
   document.getElementById('pSubcat').value = '';
-  document.getElementById('pImg').value = '';
+  ['pImg','pImg2','pImg3','pImg4','pImg5','pSizes'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('pDesc').value = '';
   document.getElementById('pStockUrgency').checked = true;
   document.getElementById('pTimer').checked = true;
@@ -855,7 +855,7 @@ function loadOrders() {
       </td>
       <td><b>${esc(o.name)}</b><br><small>${esc(o.addr)}</small>${o.note ? `<br><small style="color:#D97706">নোট: ${esc(o.note)}</small>` : ''}</td>
       <td><b>${esc(o.phone)}</b></td>
-      <td>${esc(o.product)} (${Number(o.qty||1).toLocaleString('bn-BD')} পিস)</td>
+      <td>${o.selectedImage||o.img?`<img src="${esc(o.selectedImage||o.img)}" width="52" height="52" style="object-fit:cover;border-radius:6px;margin-bottom:4px" alt="">`:''}${esc(o.product)} (${Number(o.qty||1).toLocaleString('bn-BD')} পিস)${o.size?`<br><b>সাইজ: ${esc(o.size)}</b>`:''}</td>
       <td><b>৳${Number(o.total||0).toLocaleString('bn-BD')}</b></td>
       <td>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
